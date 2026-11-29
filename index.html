@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FleetFlow v2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--navy:#0B1F3A;--blue:#2F6BFF;--bg:#F3F5F9;--card:#fff;--ink:#12233F;--mut:#64748B;--line:#E2E8F0;--ok:#12926B;--warn:#D98A00;--bad:#D6453D;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0A1424;--card:#101E36;--ink:#E6ECF7;--mut:#8EA0BC;--line:#1E3050}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.app{display:flex;min-height:100vh}
+nav{width:210px;background:var(--navy);color:#fff;padding:18px 12px;flex-shrink:0}
+nav h1{font-size:19px;margin:0 8px 18px;font-weight:800}nav h1 i{color:#6FA0FF;font-style:normal}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#B6C4DD;padding:10px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on,nav button:hover{background:#17335C;color:#fff}
+main{flex:1;padding:22px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+h2{margin:0;font-size:22px}
+select,input,button.b{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button.b{background:var(--blue);color:#fff;border:0;cursor:pointer;font-weight:600}button.b.g{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.k b{font-size:24px;display:block}.k span{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
+.pill{padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#E6EEFF;color:#1A47B8}
+.pill.Delivered,.pill.Available{background:#DDF4EC;color:var(--ok)}.pill.Awaiting{background:#FFF1D6;color:var(--warn)}.pill.failed,.pill.Maintenance,.pill.Delivery{background:#FBE3E1;color:var(--bad)}
+svg.map{width:100%;height:auto;border-radius:10px;background:#E9EFF8;display:block}
+.note{color:var(--mut);font-size:12px;margin:6px 0 0}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--blue)}.tl li{margin:0 0 10px;padding-left:10px}
+.phone{max-width:400px;margin:0 auto}.big{width:100%;padding:16px;font-size:16px;margin-top:8px}
+@media(max-width:760px){.app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;gap:4px;padding:10px}nav h1{margin:0 10px 0 4px;align-self:center}nav button{width:auto;white-space:nowrap}.two{grid-template-columns:1fr}main{padding:14px}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:p .25s ease}@keyframes p{from{opacity:.4;transform:translateY(4px)}}}
+</style></head><body><div class="app" id="app"></div>
+<script>
+const L={Apapa:[6.45,3.36],Ikeja:[6.60,3.35],"Victoria Island":[6.43,3.42],Lekki:[6.44,3.55],Surulere:[6.50,3.35],Yaba:[6.51,3.38],Ajah:[6.47,3.57],Maryland:[6.57,3.37],Ikorodu:[6.62,3.51],Festac:[6.47,3.28]};
+const ST=['Awaiting assignment','Assigned','Picked up','In transit','Delivered'];
+function d(ref,from,to,pkg,kg,fee,status,pri){return{ref,from,to,pkg,kg,fee,status,pri,drv:null,veh:null,tl:[{s:'Order received',t:'Today'}]}}
+const seed=()=>({vehicles:[
+{id:'v1',reg:'LAG-231-KE',type:'Van',cap:1200,st:'Available',at:'Apapa',km:48210,svc:'2026-12-14'},
+{id:'v2',reg:'KJA-884-XR',type:'Truck',cap:5000,st:'Available',at:'Apapa',km:92100,svc:'2027-01-09'},
+{id:'v3',reg:'EKY-102-AA',type:'Bike',cap:40,st:'Available',at:'Yaba',km:15330,svc:'2026-12-02'},
+{id:'v4',reg:'LSR-557-MZ',type:'Van',cap:1200,st:'Maintenance',at:'Ikeja',km:71500,svc:'2026-11-30'}],
+drivers:[{id:'d1',name:'Tunde Bakare',veh:'v1',st:'Available',rate:4.8,done:312},{id:'d2',name:'Chioma Eze',veh:'v2',st:'Available',rate:4.9,done:276},{id:'d3',name:'Musa Danjuma',veh:'v3',st:'Available',rate:4.6,done:540}],
+deliveries:[
+d('FF-10241','Apapa','Ikeja','Electronics, 3 cartons',46,18500,'Awaiting assignment','Urgent'),
+d('FF-10242','Apapa','Lekki','Furniture set',120,32000,'Awaiting assignment','Normal'),
+d('FF-10243','Yaba','Surulere','Documents',1,3500,'Awaiting assignment','Urgent'),
+d('FF-10244','Apapa','Maryland','Retail stock',80,21000,'Awaiting assignment','Normal'),
+d('FF-10245','Apapa','Festac','Spare parts',35,12500,'Awaiting assignment','Normal'),
+d('FF-10246','Apapa','Ajah','Appliances',64,27000,'Awaiting assignment','Normal')],log:[]});
+let S;try{S=JSON.parse(localStorage.getItem('ff2'))}catch(e){}S=S||seed();
+const save=()=>{try{localStorage.setItem('ff2',JSON.stringify(S))}catch(e){}};
+const U={role:'dispatch',view:'dash',sel:null,ref:'',rsel:[],res:null,drv:'d1'};
+const ROLES={admin:['dash','map','fleet','dispatch','deliveries','route','track'],manager:['dash','map','fleet','deliveries','route'],dispatch:['dash','map','dispatch','deliveries','route'],driver:['driver'],customer:['track']};
+const NAMES={dash:'Dashboard',map:'Live map',fleet:'Fleet',dispatch:'Dispatch',deliveries:'Deliveries',route:'Route optimizer',track:'Track a delivery',driver:'My jobs'};
+const V=id=>S.vehicles.find(v=>v.id==id),D=id=>S.drivers.find(x=>x.id==id),G=r=>S.deliveries.find(x=>x.ref==r);
+const pill=s=>`<span class="pill ${s.split(' ')[0]}">${s}</span>`;
+const hv=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,p=L[a],q=L[b],dl=r(q[0]-p[0]),dn=r(q[1]-p[1]);const h=Math.sin(dl/2)**2+Math.cos(r(p[0]))*Math.cos(r(q[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.3};
+const prog=s=>({Assigned:0,'Picked up':.15,'In transit':.6,Delivered:1}[s]??0);
+function pos(v){const j=S.deliveries.find(x=>x.veh==v.id&&x.status!='Delivered'&&x.status!='Delivery failed');if(!j)return L[v.at];const a=L[j.from],b=L[j.to],p=prog(j.status);return[a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p]}
+function act(t){S.log.unshift(new Date().toLocaleTimeString()+' · '+t);S.log=S.log.slice(0,8)}
+function assign(ref,did){const x=G(ref),dr=D(did);if(!dr)return;const v=V(dr.veh);if(v.st=='Maintenance'){alert('Vehicle '+v.reg+' is under maintenance. Pick another driver.');draw();return}
+if(v.cap<x.kg){alert('Package exceeds vehicle capacity.');draw();return}
+x.drv=did;x.veh=v.id;x.status='Assigned';x.tl.push({s:'Assigned to '+dr.name,t:new Date().toLocaleTimeString()});dr.st=v.st='On delivery';act(ref+' assigned to '+dr.name);save();draw()}
+function release(x){const dr=D(x.drv),v=V(x.veh);if(!S.deliveries.some(y=>y.drv==x.drv&&y.status!='Delivered'&&y.status!='Delivery failed')){dr.st='Available';if(v.st!='Maintenance')v.st='Available';v.at=x.to}}
+function advance(ref){const x=G(ref),i=ST.indexOf(x.status);if(i>=ST.length-1)return;
+if(ST[i+1]=='Delivered'){const n=prompt('Recipient name for proof of delivery');if(!n)return;x.pod=n}
+x.status=ST[i+1];x.tl.push({s:x.status,t:new Date().toLocaleTimeString()});
+if(x.status=='Delivered'){D(x.drv).done++;release(x)}
+act(x.ref+' → '+x.status);save();draw()}
+function fail(ref){const x=G(ref);x.status='Delivery failed';x.tl.push({s:'Delivery failed, reported by driver',t:new Date().toLocaleTimeString()});release(x);act(ref+' failed');save();draw()}
+function maint(id){const v=V(id);if(v.st!='Maintenance'&&S.deliveries.some(x=>x.veh==id&&x.status!='Delivered'&&x.status!='Delivery failed')){alert('Finish the active delivery first.');return}v.st=v.st=='Maintenance'?'Available':'Maintenance';act(v.reg+' marked '+v.st);save();draw()}
+function dist(seq){let t=0,c='Apapa';seq.forEach(s=>{t+=hv(c,s);c=s});return t+hv(c,'Apapa')}
+function optimise(){const stops=U.rsel.map(r=>G(r).to);if(!stops.length)return;let left=[...stops],cur='Apapa',o=[];
+while(left.length){left.sort((a,b)=>hv(cur,a)-hv(cur,b));cur=left.shift();o.push(cur)}
+let imp=true;while(imp){imp=false;for(let i=0;i<o.length-1;i++)for(let j=i+1;j<o.length;j++){const n=[...o.slice(0,i),...o.slice(i,j+1).reverse(),...o.slice(j+1)];if(dist(n)<dist(o)-1e-6){o=n;imp=true}}}
+U.res={opt:o,d0:dist(stops),d1:dist(o)};draw()}
+const bars=()=>{const c=ST.concat(['Delivery failed']).map(s=>[s,S.deliveries.filter(x=>x.status==s).length]),m=Math.max(1,...c.map(x=>x[1]));return c.map(([s,n])=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:130px;color:var(--mut)">${s}</span><div style="height:12px;border-radius:6px;background:var(--blue);width:${n/m*60+2}%"></div><b>${n}</b></div>`).join('')};
+function mapSvg(){const W=700,H=440,P=l=>[(l[1]-3.2)/.42*W,(6.68-l[0])/.28*H];let s=`<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Simulated fleet map"><path d="M0 330 Q200 300 350 370 T700 340 V440 H0Z" fill="#CFE0F5"/>`;
+Object.entries(L).forEach(([n,l])=>{const[x,y]=P(l);s+=`<circle cx="${x}" cy="${y}" r="3" fill="#94A3B8"/><text x="${x+6}" y="${y+4}" font-size="11" fill="#64748B">${n}</text>`});
+S.deliveries.filter(x=>x.veh&&x.status!='Delivered'&&x.status!='Delivery failed').forEach(x=>{const a=P(L[x.from]),b=P(L[x.to]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#2F6BFF" stroke-width="2" stroke-dasharray="6 5"/><rect x="${b[0]-5}" y="${b[1]-5}" width="10" height="10" fill="#0B1F3A"/>`});
+S.vehicles.forEach(v=>{const[x,y]=P(pos(v));const c=v.st=='Maintenance'?'#D6453D':v.st=='Available'?'#12926B':'#2F6BFF';s+=`<g data-sel="${v.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${U.sel==v.id?13:9}" fill="${c}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-16}" font-size="11" font-weight="700" text-anchor="middle" fill="#0B1F3A">${v.reg}</text></g>`});
+return s+'</svg><p class="note">Simulated positions from sample coordinates. This is not live GPS or telematics data.</p>'}
+const VIEWS={
+dash(){const a=S.deliveries,live=a.filter(x=>x.veh&&!['Delivered','Delivery failed'].includes(x.status)).length,rev=a.filter(x=>x.status=='Delivered').reduce((t,x)=>t+x.fee,0);
+return`<div class="grid">${[['Vehicles',S.vehicles.length],['Available',S.vehicles.filter(v=>v.st=='Available').length],['In maintenance',S.vehicles.filter(v=>v.st=='Maintenance').length],['Active deliveries',live],['Delivered',a.filter(x=>x.status=='Delivered').length],['Awaiting assignment',a.filter(x=>x.status==ST[0]).length],['Revenue','₦'+rev.toLocaleString()]].map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('')}</div>
+<div class="two"><div class="card"><b>Delivery status</b>${bars()}</div><div class="card"><b>Recent activity</b><ul style="padding-left:16px;color:var(--mut)">${S.log.map(l=>`<li>${l}</li>`).join('')||'<li>Assign a delivery to see activity here.</li>'}</ul></div></div>`},
+map(){const v=V(U.sel),j=v&&S.deliveries.find(x=>x.veh==v.id&&!['Delivered','Delivery failed'].includes(x.status));return`<div class="two"><div class="card">${mapSvg()}</div><div class="card">${v?`<b>${v.reg}</b><p>${v.type} · ${pill(v.st)}</p><p>Driver: ${(S.drivers.find(x=>x.veh==v.id)||{}).name||'Unassigned'}</p>${j?`<p>Delivery ${j.ref}: ${j.from} → ${j.to}</p><p>Progress: ${Math.round(prog(j.status)*100)}% (${j.status})</p><p>ETA: ${Math.round(hv(j.from,j.to)*(1-prog(j.status))/28*60)} min (assumes 28 km/h)</p>`:'<p>No active delivery.</p>'}`:'<p>Select a vehicle on the map to see its details.</p>'}</div></div>`},
+fleet(){return`<div class="card scroll"><table><tr><th>Registration<th>Type<th>Capacity<th>Mileage<th>Next service<th>Status<th></tr>${S.vehicles.map(v=>`<tr><td><b>${v.reg}</b><td>${v.type}<td>${v.cap} kg<td>${v.km.toLocaleString()} km<td>${v.svc}<td>${pill(v.st)}<td><button class="b g" data-m="${v.id}">${v.st=='Maintenance'?'Return to service':'Request maintenance'}</button></tr>`).join('')}</table></div>
+<div class="card scroll"><table><tr><th>Driver<th>Vehicle<th>Rating<th>Completed<th>Status</tr>${S.drivers.map(x=>`<tr><td>${x.name}<td>${V(x.veh).reg}<td>${x.rate}<td>${x.done}<td>${pill(x.st)}</tr>`).join('')}</table></div>`},
+dispatch(){const q=S.deliveries.filter(x=>x.status==ST[0]).sort((a,b)=>(a.pri=='Urgent'?0:1)-(b.pri=='Urgent'?0:1));
+return`<div class="card"><b>Incoming queue (${q.length})</b>${q.map(x=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:200px"><b>${x.ref}</b> ${x.pri=='Urgent'?'<span class="pill failed">Urgent</span>':''}<br><span style="color:var(--mut)">${x.from} → ${x.to} · ${x.kg} kg</span></div><select data-as="${x.ref}"><option value="">Assign driver…</option>${S.drivers.map(y=>`<option value="${y.id}">${y.name} (${V(y.veh).reg}, ${y.st})</option>`).join('')}</select></div>`).join('')||'<p>Queue is clear. Create orders from the Deliveries tab.</p>'}</div>
+<div class="card"><b>Active jobs</b>${S.deliveries.filter(x=>x.veh&&!['Delivered','Delivery failed'].includes(x.status)).map(x=>`<p>${x.ref} · ${D(x.drv).name} · ${pill(x.status)}</p>`).join('')||'<p>No active jobs.</p>'}</div>`},
+deliveries(){return`<div class="top"><input id="q" placeholder="Search reference or place"><button class="b" id="newd">New delivery</button></div><div class="card scroll"><table id="dt"><tr><th>Reference<th>Route<th>Package<th>Fee<th>Driver<th>Status</tr>${S.deliveries.map(x=>`<tr><td><b>${x.ref}</b><td>${x.from} → ${x.to}<td>${x.pkg}<td>₦${x.fee.toLocaleString()}<td>${x.drv?D(x.drv).name:'—'}<td>${pill(x.status)}</tr>`).join('')}</table></div>`},
+route(){const pend=S.deliveries.filter(x=>!['Delivered','Delivery failed'].includes(x.status)),r=U.res,f=km=>`${km.toFixed(1)} km · ${Math.round(km/28*60)} min · ₦${Math.round(km*8/100*1200).toLocaleString()} fuel`;
+return`<div class="card"><b>Choose stops (depot: Apapa)</b>${pend.map(x=>`<label style="display:block;margin:8px 0"><input type="checkbox" data-r="${x.ref}" ${U.rsel.includes(x.ref)?'checked':''}> ${x.ref} → ${x.to}</label>`).join('')}<button class="b" id="opt">Optimise sequence</button><p class="note">Assumptions: road distance is straight-line × 1.3, average speed 28 km/h, 8 L/100 km, ₦1,200 per litre. No live traffic is used.</p></div>
+${r?`<div class="card pop"><b>Suggested order:</b> Apapa → ${r.opt.join(' → ')} → Apapa<p>Optimised: ${f(r.d1)}</p><p>Original order: ${f(r.d0)}</p><p><b>Saving: ${(r.d0-r.d1).toFixed(1)} km</b> across ${r.opt.length} stops</p></div>`:''}`},
+track(){const x=G(U.ref.trim().toUpperCase());return`<div class="card phone" style="max-width:560px"><b>Enter your delivery reference</b><div style="display:flex;gap:8px;margin-top:8px"><input id="tr" value="${U.ref}" placeholder="e.g. FF-10241" style="flex:1"><button class="b" id="go">Track</button></div>${U.ref?x?`<h3>${x.ref} · ${pill(x.status)}</h3><p>${x.from} → ${x.to}</p><p>${x.drv?'Driver: '+D(x.drv).name:'A driver has not been assigned yet.'}</p><ul class="tl">${x.tl.map(t=>`<li><b>${t.s}</b><br><span style="color:var(--mut)">${t.t}</span></li>`).join('')}</ul>${x.pod?`<p>Proof of delivery: received by ${x.pod}</p>`:''}`:'<p>No delivery matches that reference. Check it and try again.</p>':''}</div>`},
+driver(){const jobs=S.deliveries.filter(x=>x.drv==U.drv&&!['Delivered','Delivery failed'].includes(x.status)),nx={Assigned:'Confirm pickup','Picked up':'Start trip','In transit':'Complete delivery'};
+return`<div class="phone"><select id="dsel" style="width:100%">${S.drivers.map(y=>`<option value="${y.id}" ${y.id==U.drv?'selected':''}>${y.name}</option>`).join('')}</select>${jobs.map(x=>`<div class="card" style="margin-top:12px"><b>${x.ref}</b> ${pill(x.status)}<p>Pickup: ${x.from}<br>Drop-off: ${x.to}<br>${x.pkg}</p><button class="b big" data-adv="${x.ref}">${nx[x.status]}</button><button class="b g big" data-fail="${x.ref}">Report a problem</button></div>`).join('')||'<div class="card" style="margin-top:12px">No jobs assigned. New assignments from dispatch appear here immediately.</div>'}</div>`}};
+function $(s){return document.querySelector(s)}
+function draw(){const nav=ROLES[U.role];if(!nav.includes(U.view))U.view=nav[0];
+$('#app').innerHTML=`<nav><h1>Fleet<i>Flow</i></h1>${nav.map(v=>`<button class="${v==U.view?'on':''}" data-v="${v}">${NAMES[v]}</button>`).join('')}</nav><main><div class="top"><h2>${NAMES[U.view]}</h2><div><select id="role">${Object.keys(ROLES).map(r=>`<option ${r==U.role?'selected':''} value="${r}">Demo role: ${r}</option>`).join('')}</select> <button class="b g" id="rs">Reset demo</button></div></div>${VIEWS[U.view]()}</main>`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-v],[data-sel],[data-m],[data-adv],[data-fail],#opt,#go,#newd,#rs');if(!t)return;const q=k=>t.dataset[k];
+if(q('v'))U.view=q('v');else if(q('sel'))U.sel=q('sel');else if(q('m'))return maint(q('m'));else if(q('adv'))return advance(q('adv'));else if(q('fail'))return fail(q('fail'));
+else if(t.id=='opt')return optimise();else if(t.id=='go')U.ref=$('#tr').value;
+else if(t.id=='newd'){const f=prompt('Pickup: '+Object.keys(L).join(', ')),to=prompt('Destination');if(!L[f]||!L[to]){alert('Use place names from the list.');return}const n=d('FF-'+(10247+S.deliveries.length-6),f,to,prompt('Package description')||'Parcel',+prompt('Weight in kg')||10,Math.round(hv(f,to)*900),ST[0],'Normal');S.deliveries.unshift(n);save()}
+else if(t.id=='rs'){S=seed();save();U.res=null;U.rsel=[]}draw()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='role')U.role=t.value;else if(t.dataset.as)return assign(t.dataset.as,t.value);else if(t.dataset.r){U.rsel=t.checked?[...U.rsel,t.dataset.r]:U.rsel.filter(x=>x!=t.dataset.r);U.res=null;return}else if(t.id=='dsel')U.drv=t.value;else return;draw()});
+document.addEventListener('input',e=>{if(e.target.id=='q'){const v=e.target.value.toLowerCase();document.querySelectorAll('#dt tr+tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(v)?'':'none')}});
+draw();
+</script></body></html>
